@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Takwim Sektor Pembelajaran PPD Kinabatangan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FullCalendar JS -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js'></script>
+    <!-- html2pdf JS for printing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Mewarnakan hari Sabtu dan Ahad */
+        .fc-day-sat, .fc-day-sun {
+            background-color: #fee2e2; /* Merah Jambu / Pink (Tailwind: rose-100) */
+        }
+        /* Custom styles for FullCalendar to match the theme */
+        :root {
+            --fc-border-color: #e2e8f0;
+            --fc-daygrid-event-dot-width: 8px;
+            --fc-list-event-dot-width: 10px;
+            --fc-event-bg-color: #3b82f6;
+            --fc-event-border-color: #2563eb;
+            --fc-event-text-color: #ffffff;
+            --fc-more-link-bg-color: #f1f5f9;
+            --fc-more-link-text-color: #475569;
+            --fc-today-bg-color: rgba(253, 224, 71, 0.2);
+            --fc-button-bg-color: #4f46e5;
+            --fc-button-text-color: #ffffff;
+            --fc-button-border-color: #4f46e5;
+            --fc-button-hover-bg-color: #4338ca;
+            --fc-button-hover-border-color: #4338ca;
+            --fc-button-active-bg-color: #3730a3;
+            --fc-button-active-border-color: #3730a3;
+        }
+        .fc .fc-toolbar-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .fc .fc-daygrid-day.fc-day-today {
+            background-color: var(--fc-today-bg-color);
+        }
+        .fc-event {
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 500;
+            padding: 2px 4px;
+            cursor: pointer;
+        }
+        
+        /* ----- PRINT STYLES ----- */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+        
+        /* Styles specifically for PDF Generation to help content fit */
+        body.printing #custom-table-container table {
+            font-size: 8pt; /* Smaller font for the table */
+        }
+        body.printing #custom-table-container thead {
+            display: table-header-group; /* Ensures header repeats on each page */
+        }
+        body.printing #custom-table-container tbody tr {
+            page-break-inside: avoid; /* Prevents rows from breaking across pages */
+        }
+        body.printing #custom-table-container th,
+        body.printing #custom-table-container td {
+            padding: 4px 6px; /* Tighter padding for table cells */
+        }
+        body.printing h1 {
+            font-size: 1.5rem; /* Adjusted font size for printing */
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-blue-100 text-slate-800">
+
+    <div id="printableArea" class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="relative bg-slate-800 text-white p-6 rounded-2xl shadow-lg mb-8 flex justify-between items-center">
+            <div class="text-left">
+                <h1 class="text-2xl md:text-3xl font-bold">Takwim Sektor Pembelajaran</h1>
+                <p class="text-md text-slate-300 mt-1">Pejabat Pendidikan Daerah Kinabatangan</p>
+            </div>
+            <!-- Action Buttons -->
+            <div class="flex items-center space-x-3 no-print">
+                <button id="addEventBtn" title="Tambah Aktiviti Baharu" class="bg-indigo-600 hover:bg-indigo-500 text-white p-3 rounded-full shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg>
+                </button>
+                <button id="printPdfBtn" title="Cetak Laporan PDF" class="bg-slate-700 hover:bg-slate-600 text-white p-3 rounded-full shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5">
+                     <svg id="printIcon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v3a2 2 0 002 2h6a2 2 0 002-2v-3h1a2 2 0 002-2v-3a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd" /></svg>
+                     <svg id="printSpinner" class="animate-spin h-6 w-6 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Scoreboard Section -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg shadow-slate-200/50 border border-slate-200/60 transition-transform duration-300 hover:-translate-y-1 flex items-center space-x-4">
+                <div class="bg-indigo-100 p-3 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg></div>
+                <div><h3 class="text-slate-500 text-sm font-medium">Jumlah Aktiviti</h3><p id="stats-all" class="text-3xl font-bold text-slate-800">0</p></div>
+            </div>
+            <div class="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg shadow-slate-200/50 border border-slate-200/60 transition-transform duration-300 hover:-translate-y-1 flex items-center space-x-4">
+                <div class="bg-green-100 p-3 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+                <div><h3 class="text-slate-500 text-sm font-medium">Telah Dilaksana</h3><p id="stats-completed" class="text-3xl font-bold text-green-600">0</p></div>
+            </div>
+            <div class="bg-white/70 backdrop-blur-sm p-6 rounded-2xl shadow-lg shadow-slate-200/50 border border-slate-200/60 transition-transform duration-300 hover:-translate-y-1 flex items-center space-x-4">
+                <div class="bg-rose-100 p-3 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+                <div><h3 class="text-slate-500 text-sm font-medium">Belum Dilaksana</h3><p id="stats-pending" class="text-3xl font-bold text-rose-600">0</p></div>
+            </div>
+        </section>
+
+        <!-- Search/Filter Section -->
+        <section class="mb-8 bg-white/70 backdrop-blur-sm p-4 rounded-2xl shadow-lg shadow-slate-200/50 border border-slate-200/60 no-print">
+            <h3 class="text-lg font-semibold text-slate-700 mb-3">Carian Terperinci</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                <div>
+                    <label for="filter-unit" class="block text-sm font-medium text-slate-600 mb-1">Sektor/Unit</label>
+                    <select id="filter-unit" class="w-full p-2 border border-slate-300 rounded-md bg-white text-sm focus:ring-indigo-500 focus:border-indigo-500"></select>
+                </div>
+                <div>
+                    <label for="filter-kategori" class="block text-sm font-medium text-slate-600 mb-1">Kategori</label>
+                    <select id="filter-kategori" class="w-full p-2 border border-slate-300 rounded-md bg-white text-sm focus:ring-indigo-500 focus:border-indigo-500"></select>
+                </div>
+                <div>
+                    <label for="filter-anjuran" class="block text-sm font-medium text-slate-600 mb-1">Anjuran</label>
+                    <select id="filter-anjuran" class="w-full p-2 border border-slate-300 rounded-md bg-white text-sm focus:ring-indigo-500 focus:border-indigo-500"></select>
+                </div>
+                <div>
+                    <label for="filter-status" class="block text-sm font-medium text-slate-600 mb-1">Status</label>
+                    <select id="filter-status" class="w-full p-2 border border-slate-300 rounded-md bg-white text-sm focus:ring-indigo-500 focus:border-indigo-500"></select>
+                </div>
+                <div class="flex space-x-2">
+                    <button id="filterBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md w-full text-sm transition-colors">Cari</button>
+                    <button id="resetBtn" class="bg-slate-500 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-md w-full text-sm transition-colors">Set Semula</button>
+                </div>
+            </div>
+        </section>
+
+        <main id="view-wrapper" class="bg-white/70 backdrop-blur-sm p-4 sm:p-6 rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-200/60">
+            <div id='calendar'></div>
+            <div id="custom-table-container" class="hidden">
+                <!-- Detailed table will be generated here by JavaScript -->
+            </div>
+        </main>
+        
+        <footer class="text-center mt-8 text-sm text-slate-400 no-print">
+            <p>Dibangunkan untuk Sektor Pembelajaran, PPD Kinabatangan.</p>
+        </footer>
+    </div>
+
+    <!-- Modal for Event Details -->
+    <div id="eventModal" class="modal fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="eventModalContent" class="bg-white rounded-lg shadow-xl w-full max-w-2xl transform transition-transform duration-300 scale-95">
+            <div class="bg-indigo-600 text-white p-4 rounded-t-lg flex justify-between items-center"><h3 id="modalTitle" class="text-xl font-bold">Butiran Aktiviti</h3><button onclick="closeModal('eventModal')" class="text-white hover:text-slate-200 text-2xl">&times;</button></div>
+            <div id="modalBody" class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div><strong class="text-slate-500 block">Sektor/Unit:</strong> <span id="modalUnit"></span></div>
+                <div><strong class="text-slate-500 block">Kategori:</strong> <span id="modalKategori" class="font-semibold px-2 py-1 rounded-full text-xs"></span></div>
+                <div class="md:col-span-2"><strong class="text-slate-500 block">Tempat:</strong> <span id="modalTempat"></span></div>
+                <div><strong class="text-slate-500 block">Tarikh:</strong> <span id="modalTarikh"></span></div>
+                <div><strong class="text-slate-500 block">Masa:</strong> <span id="modalMasa"></span></div>
+                <div><strong class="text-slate-500 block">Anjuran:</strong> <span id="modalAnjuran"></span></div>
+                <div><strong class="text-slate-500 block">Status:</strong> <span id="modalStatus" class="font-bold"></span></div>
+                <div class="md:col-span-2"><strong class="text-slate-500 block">Catatan:</strong> <span id="modalCatatan"></span></div>
+            </div>
+            <div class="p-4 bg-slate-50 rounded-b-lg flex justify-end space-x-3">
+                <button id="deleteEventBtn" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-4 rounded-lg flex items-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg>
+                    <span>Padam</span>
+                </button>
+                <button id="editEventBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg flex items-center space-x-2">
+                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg>
+                    <span>Ubah</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal for Adding/Editing Event -->
+    <div id="formModal" class="modal fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="formModalContent" class="bg-white rounded-lg shadow-xl w-full max-w-2xl transform transition-transform duration-300 scale-95">
+            <div class="bg-indigo-600 text-white p-4 rounded-t-lg flex justify-between items-center"><h3 id="formModalTitle" class="text-xl font-bold"></h3><button onclick="closeModal('formModal')" class="text-white hover:text-slate-200 text-2xl">&times;</button></div>
+            <form id="eventForm" class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <input type="hidden" name="ID">
+                <div class="md:col-span-2"><label class="block text-slate-700 font-medium mb-1">Aktiviti</label><input type="text" name="Aktiviti" class="w-full p-2 border border-slate-300 rounded-md" required></div>
+                <div>
+                    <label class="block text-slate-700 font-medium mb-1">Sektor/Unit</label>
+                    <select name="Sektor/Unit" class="w-full p-2 border border-slate-300 rounded-md" required>
+                        <option>TPPD SEKTOR PEMBELAJARAN</option><option>SEKTOR PEMBELAJARAN</option><option>UNIT SAINS & MATEMATIK</option><option>UNIT BAHASA</option><option>UNIT TVET</option><option>UNIT SAINS SOSIAL</option><option>UNIT PENDIDIKAN ISLAM</option><option>UNIT PENDIDIKAN KHAS</option><option>UNIT PEMULIHAN KHAS</option><option>UNIT SUMBER & TEKNOLOGI PENDIDIKAN</option><option>ANGGOTA KAKITANGAN SOKONGAN</option><option>KALENDAR</option>
+                    </select>
+                </div>
+                <div><label class="block text-slate-700 font-medium mb-1">Tempat</label><input type="text" name="Tempat" class="w-full p-2 border border-slate-300 rounded-md"></div>
+                <div><label class="block text-slate-700 font-medium mb-1">Tarikh Mula</label><input type="date" name="Tarikh Mula" class="w-full p-2 border border-slate-300 rounded-md" required></div>
+                <div><label class="block text-slate-700 font-medium mb-1">Tarikh Akhir</label><input type="date" name="Tarikh Akhir" class="w-full p-2 border border-slate-300 rounded-md" required></div>
+                <div><label class="block text-slate-700 font-medium mb-1">Masa</label><select name="Masa" class="w-full p-2 border border-slate-300 rounded-md"><option>8.00 PAGI - 1.00 PETANG (SESI PAGI)</option><option>2.00 PETANG - 5.00 PETANG (SESI PETANG)</option><option>8.00 PAGI - 5.00 PETANG / 10.00 MALAM (SEHARIAN)</option></select></div>
+                <div><label class="block text-slate-700 font-medium mb-1">Kategori</label><select name="Kategori" class="w-full p-2 border border-slate-300 rounded-md"><option>MESYUARAT</option><option>DIALOG PRESTASI</option><option>TAKLIMAT / PLC / PERKONGSIAN</option><option>BIMBINGAN / SELIA BANTU / PEMANTAUAN</option><option>BENGKEL / KURSUS</option><option>PROGRAM / MAJLIS / ANUGERAH</option><option>INOVASI / KAJIAN TINDAKAN / PERTANDINGAN</option><option>LAIN-LAIN</option><option>CUTI</option></select></div>
+                <div><label class="block text-slate-700 font-medium mb-1">Anjuran</label><select name="Anjuran" class="w-full p-2 border border-slate-300 rounded-md"><option>KPM</option><option>JPN</option><option>PPD</option><option>IAB</option><option>IPGM</option><option>SEKOLAH</option><option>NGO / SWASTA</option><option>LAIN-LAIN</option></select></div>
+                <div><label class="block text-slate-700 font-medium mb-1">Status</label><select name="Status" class="w-full p-2 border border-slate-300 rounded-md"><option>BELUM/AKAN DILAKSANA</option><option>DILAKSANAKAN</option><option>DITANGGUHKAN</option><option>DIGUGURKAN</option></select></div>
+                <div class="md:col-span-2"><label class="block text-slate-700 font-medium mb-1">Catatan</label><textarea name="Catatan" class="w-full p-2 border border-slate-300 rounded-md" rows="2"></textarea></div>
+                <div class="md:col-span-2 flex justify-end space-x-3 mt-2"><button type="button" onclick="closeModal('formModal')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 px-4 rounded-lg">Batal</button><button type="submit" id="formSubmitBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg"></button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteConfirmModal" class="modal fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="deleteConfirmModalContent" class="relative bg-white rounded-lg shadow-xl p-4 text-center transform transition-transform duration-300 scale-95">
+            <button type="button" onclick="closeModal('deleteConfirmModal')" class="absolute top-3 right-2.5 text-slate-400 bg-transparent hover:bg-slate-200 hover:text-slate-900 rounded-lg text-sm p-1.5 ml-auto inline-flex items-center">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+            </button>
+            <div class="p-6 text-center">
+                <svg class="mx-auto mb-4 w-14 h-14 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <h3 class="mb-5 text-lg font-normal text-slate-500">Adakah anda pasti untuk memadam aktiviti ini?</h3>
+                <button id="confirmDeleteBtn" type="button" class="text-white bg-rose-600 hover:bg-rose-800 focus:ring-4 focus:outline-none focus:ring-rose-300 font-medium rounded-lg text-sm inline-flex items-center px-5 py-2.5 text-center mr-2">
+                    Ya, saya pasti
+                </button>
+                <button onclick="closeModal('deleteConfirmModal')" type="button" class="text-slate-500 bg-white hover:bg-slate-100 focus:ring-4 focus:outline-none focus:ring-slate-200 rounded-lg border border-slate-200 text-sm font-medium px-5 py-2.5 hover:text-slate-900 focus:z-10">
+                    Tidak, batalkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/a/macros/moe.gov.my/s/AKfycbw2AgTtE9chUMZaz-Go2bQvWdBC9_vrZTOnzeMuRF-3DGEAhxYbU2EmqDiEmLRctt9X/exec";
+        const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTs2hOobDV8sArB_lc-BTPJly7jOqN1jGl4KZQDgyMPHaHA9jzGbDrM6GUL1YNfM4-WMjzHZDVrYDjD/pub?gid=0&single=true&output=csv";
+
+        let calendar;
+        let allEventsData = [];
+        let currentlyDisplayedData = [];
+        let currentEventProps = null;
+
+        const publicHolidays = [ { title: 'Tahun Baru', start: '2025-01-01' }, { title: 'Tahun Baru Cina', start: '2025-01-29', end: '2025-01-31' }, { title: 'Hari Raya Aidilfitri', start: '2025-03-31', end: '2025-04-02' }, { title: 'Good Friday', start: '2025-04-18' }, { title: 'Hari Pekerja', start: '2025-05-01' }, { title: 'Hari Wesak', start: '2025-05-12' }, { title: 'Pesta Kaamatan', start: '2025-05-30', end: '2025-06-01' }, { title: 'Hari Keputeraan YDP Agong', start: '2025-06-02' }, { title: 'Hari Raya Haji', start: '2025-06-07' }, { title: 'Awal Muharram', start: '2025-06-27' }, { title: 'Hari Kebangsaan', start: '2025-08-31' }, { title: 'Maulidur Rasul', start: '2025-09-05' }, { title: 'Hari Malaysia', start: '2025-09-16' }, { title: 'Hari Jadi YDP Sabah', start: '2025-10-04' }, { title: 'Hari Deepavali', start: '2025-10-20' }, { title: 'Hari Krismas', start: '2025-12-25' }, ];
+        const schoolHolidays = [ { title: 'Cuti Akhir Sesi 2024/2025', start: '2025-01-18', end: '2025-02-17' }, { title: 'Cuti Penggal 1', start: '2025-05-29', end: '2025-06-10' }, { title: 'Cuti Penggal 2', start: '2025-09-13', end: '2025-09-22' }, { title: 'Cuti Akhir Tahun', start: '2025-12-20', end: '2026-01-12' }, ];
+        function getColorForCategory(category) { const normalizedCategory = (category || '').toUpperCase(); if (normalizedCategory.includes('BIMBINGAN') || normalizedCategory.includes('PEMANTAUAN')) return { bg: '#3b82f6', border: '#2563eb' }; if (normalizedCategory.includes('TAKLIMAT') || normalizedCategory.includes('PLC')) return { bg: '#10b981', border: '#059669' }; if (normalizedCategory.includes('PROGRAM') || normalizedCategory.includes('MAJLIS')) return { bg: '#ec4899', border: '#db2777' }; if (normalizedCategory.includes('BENGKEL') || normalizedCategory.includes('KURSUS')) return { bg: '#f97316', border: '#ea580c' }; if (normalizedCategory.includes('MESYUARAT')) return { bg: '#8b5cf6', border: '#7c3aed' }; if (normalizedCategory.includes('DIALOG PRESTASI')) return { bg: '#eab308', border: '#ca8a04' }; if (normalizedCategory.includes('INOVASI') || normalizedCategory.includes('KAJIAN')) return { bg: '#14b8a6', border: '#0d9488' }; if (normalizedCategory.includes('CUTI')) return { bg: '#9ca3af', border: '#6b7280' }; return { bg: '#64748b', border: '#475569' }; }
+        function formatDate(dateString) { if (!dateString) return ''; const options = { day: 'numeric', month: 'long', year: 'numeric' }; try { return new Date(dateString).toLocaleDateString('ms-MY', options); } catch (e) { return dateString; } }
+        function formatCombinedDate(start, end) { if (!start) return ''; const startDate = formatDate(start); const endDate = formatDate(end); if (start === end) { return startDate; } return `${startDate} - ${endDate}`; }
+
+        function parseCSV(text) {
+            const rows = text.split(/\r?\n/).map(row => {
+                const regex = /(".*?"|[^",]+)(?=\s*,|\s*$)/g;
+                let matches = row.match(regex) || [];
+                return matches.map(cell => cell.replace(/^"|"$/g, ''));
+            });
+            if (rows.length < 2) return [];
+            const headers = rows[0];
+            return rows.slice(1).map(row => {
+                let obj = {};
+                headers.forEach((header, i) => obj[header] = row[i] || '');
+                return obj;
+            }).filter(obj => obj && obj['Tarikh Mula'] && obj['Tarikh Mula'].trim() !== ''); 
+        }
+
+        function transformDataForCalendar(data) {
+             const colors = getColorForCategory(data['Kategori']);
+             try {
+                let endDate = new Date(data['Tarikh Akhir']);
+                if (isNaN(endDate)) throw new Error("Invalid end date");
+                endDate.setDate(endDate.getDate() + 1);
+                return {
+                    title: data['Aktiviti'],
+                    start: data['Tarikh Mula'],
+                    end: data['Tarikh Mula'] === data['Tarikh Akhir'] ? null : endDate.toISOString().split('T')[0],
+                    allDay: true,
+                    backgroundColor: colors.bg,
+                    borderColor: colors.border,
+                    extendedProps: data
+                };
+             } catch (e) {
+                console.warn("Skipping invalid event data:", data);
+                return null;
+             }
+        }
+        
+        function updateScoreboard(events) {
+            const eventsForStats = events.filter(e => e['Kategori'] !== 'CUTI' && e['Status'] !== 'DIGUGURKAN');
+            const completedCount = eventsForStats.filter(e => e['Status'] === 'DILAKSANAKAN').length;
+            const pendingStatuses = ['BELUM/AKAN DILAKSANA', 'DITANGGUHKAN'];
+            const pendingCount = eventsForStats.filter(e => pendingStatuses.includes(e['Status'])).length;
+            document.getElementById('stats-all').innerText = eventsForStats.length;
+            document.getElementById('stats-completed').innerText = completedCount;
+            document.getElementById('stats-pending').innerText = pendingCount;
+        }
+
+        function populateFilters(data) {
+            const filters = { 'Sektor/Unit': document.getElementById('filter-unit'), 'Kategori': document.getElementById('filter-kategori'), 'Anjuran': document.getElementById('filter-anjuran'), 'Status': document.getElementById('filter-status') };
+            for (const key in filters) {
+                const selectEl = filters[key];
+                const uniqueValues = [...new Set(data.map(item => item[key]).filter(Boolean))].sort();
+                selectEl.innerHTML = ''; 
+                const defaultOption = document.createElement('option');
+                defaultOption.value = 'all';
+                defaultOption.textContent = `Semua ${key}`;
+                selectEl.appendChild(defaultOption);
+                uniqueValues.forEach(value => {
+                    const option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    selectEl.appendChild(option);
+                });
+            }
+        }
+
+        function applyFilters() {
+            const unitFilter = document.getElementById('filter-unit').value;
+            const kategoriFilter = document.getElementById('filter-kategori').value;
+            const anjuranFilter = document.getElementById('filter-anjuran').value;
+            const statusFilter = document.getElementById('filter-status').value;
+
+            let filteredEvents = allEventsData;
+            if (unitFilter !== 'all') { filteredEvents = filteredEvents.filter(e => e['Sektor/Unit'] === unitFilter); }
+            if (kategoriFilter !== 'all') { filteredEvents = filteredEvents.filter(e => e['Kategori'] === kategoriFilter); }
+            if (anjuranFilter !== 'all') { filteredEvents = filteredEvents.filter(e => e['Anjuran'] === anjuranFilter); }
+            if (statusFilter !== 'all') { filteredEvents = filteredEvents.filter(e => e['Status'] === statusFilter); }
+            
+            currentlyDisplayedData = filteredEvents;
+
+            const transformedEvents = currentlyDisplayedData.map(transformDataForCalendar).filter(Boolean);
+            const activitySource = calendar.getEventSourceById('activities');
+            if (activitySource) { activitySource.remove(); }
+            calendar.addEventSource({ id: 'activities', events: transformedEvents });
+            updateScoreboard(currentlyDisplayedData);
+
+            const tableContainer = document.getElementById('custom-table-container');
+            if (!tableContainer.classList.contains('hidden')) {
+                generateDetailedTable(currentlyDisplayedData);
+            }
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-unit').value = 'all';
+            document.getElementById('filter-kategori').value = 'all';
+            document.getElementById('filter-anjuran').value = 'all';
+            document.getElementById('filter-status').value = 'all';
+            
+            currentlyDisplayedData = allEventsData;
+            const transformedEvents = currentlyDisplayedData.map(transformDataForCalendar).filter(Boolean);
+            const activitySource = calendar.getEventSourceById('activities');
+            if (activitySource) { activitySource.remove(); }
+            calendar.addEventSource({ id: 'activities', events: transformedEvents });
+            updateScoreboard(currentlyDisplayedData);
+
+             const tableContainer = document.getElementById('custom-table-container');
+             if (!tableContainer.classList.contains('hidden')) {
+                generateDetailedTable(currentlyDisplayedData);
+            }
+        }
+        
+        function generateDetailedTable(activityEvents) {
+            const tableContainer = document.getElementById('custom-table-container');
+            tableContainer.innerHTML = '';
+            
+            activityEvents.sort((a, b) => new Date(b['Tarikh Mula']) - new Date(a['Tarikh Mula']));
+
+            if (activityEvents.length === 0) {
+                tableContainer.innerHTML = '<p class="text-center text-slate-500 py-10">Tiada aktiviti untuk dipaparkan berdasarkan tapisan semasa.</p>';
+                return;
+            }
+
+            const table = document.createElement('table');
+            table.className = 'w-full text-sm text-left text-slate-500';
+
+            const thead = document.createElement('thead');
+            thead.className = 'text-xs text-slate-700 uppercase bg-slate-200';
+            const headerRow = document.createElement('tr');
+            const headers = ['Sektor/Unit', 'Aktiviti', 'Tempat', 'Tarikh', 'Masa', 'Kategori', 'Anjuran', 'Status', 'Catatan'];
+            const centerAlignHeaders = ['Tarikh', 'Masa', 'Kategori', 'Anjuran', 'Status', 'Catatan'];
+            
+            headers.forEach(headerText => {
+                const th = document.createElement('th');
+                th.scope = 'col';
+                th.className = 'px-4 py-3';
+                 if (centerAlignHeaders.includes(headerText)) { th.classList.add('text-center'); }
+                th.innerText = headerText;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            activityEvents.forEach(props => {
+                const row = document.createElement('tr');
+                row.className = 'bg-white border-b hover:bg-slate-50';
+                const data = [ props['Sektor/Unit'], props['Aktiviti'], props['Tempat'], formatCombinedDate(props['Tarikh Mula'], props['Tarikh Akhir']), props['Masa'], props['Kategori'], props['Anjuran'], props['Status'], props['Catatan'] ];
+                data.forEach((cellData, index) => {
+                    const td = document.createElement('td');
+                    td.className = 'px-4 py-2 align-top';
+                     if (centerAlignHeaders.includes(headers[index])) { td.classList.add('text-center'); }
+                    td.innerText = cellData || '-';
+                    if (headers[index] === 'Status') {
+                        td.className += ' font-bold';
+                        td.classList.add(props['Status'] === 'DILAKSANAKAN' ? 'text-green-600' : 'text-rose-600');
+                    }
+                    row.appendChild(td);
+                });
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+            
+            const tableWrapper = document.createElement('div');
+            tableWrapper.className = 'overflow-x-auto relative';
+            tableWrapper.appendChild(table);
+            tableContainer.appendChild(tableWrapper);
+        }
+
+        async function loadAndRenderCalendar() {
+            const calendarEl = document.getElementById('calendar');
+            const filterControls = [document.getElementById('filterBtn'), document.getElementById('resetBtn')];
+
+            try {
+                calendarEl.innerHTML = `<div class="flex justify-center items-center h-full p-10"><svg class="animate-spin -ml-1 mr-3 h-10 w-10 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></div>`;
+                filterControls.forEach(btn => btn.disabled = true);
+                
+                const response = await fetch(`${SHEET_URL}&_=${new Date().getTime()}`);
+                if (!response.ok) throw new Error(`Network response was not ok (${response.status})`);
+                const csvText = await response.text();
+                allEventsData = parseCSV(csvText);
+                currentlyDisplayedData = allEventsData;
+                
+                populateFilters(allEventsData);
+
+                const publicHolidayEvents = publicHolidays.map(h => ({ ...h, color: '#ef4444', borderColor: '#dc2626', extendedProps: { isHoliday: true } }));
+                const schoolHolidayEvents = schoolHolidays.map(h => ({ ...h, color: '#fecdd3', borderColor: '#fda4af', textColor: '#881337', extendedProps: { isHoliday: true } }));
+                const transformedEvents = allEventsData.map(transformDataForCalendar).filter(Boolean);
+
+                calendarEl.innerHTML = '';
+                calendar = new FullCalendar.Calendar(calendarEl, {
+                    locale: 'ms',
+                    headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,dayGridWeek,dayGridDay,listYear' },
+                    buttonText: { today: 'Hari Ini', month: 'Bulanan', week: 'Mingguan', day: 'Harian', list: 'Jadual' },
+                    initialView: 'dayGridMonth',
+                    initialDate: new Date().toISOString().split('T')[0],
+                    editable: false,
+                    selectable: false,
+                    dayMaxEvents: true,
+                    eventSources: [ { id: 'activities', events: transformedEvents }, { id: 'publicHolidays', events: publicHolidayEvents }, { id: 'schoolHolidays', events: schoolHolidayEvents } ],
+                     viewDidMount: function(arg) {
+                        const calendarEl = document.getElementById('calendar');
+                        const tableContainer = document.getElementById('custom-table-container');
+                        const fcViewHarness = calendarEl.querySelector('.fc-view-harness');
+                        if (arg.view.type === 'listYear') {
+                            if(fcViewHarness) fcViewHarness.style.display = 'none';
+                            tableContainer.classList.remove('hidden');
+                            generateDetailedTable(currentlyDisplayedData);
+                        } else {
+                            if(fcViewHarness) fcViewHarness.style.display = 'block';
+                            tableContainer.classList.add('hidden');
+                        }
+                    },
+                    eventClick: function(info) {
+                        if (info.event.extendedProps.isHoliday) return;
+                        currentEventProps = info.event.extendedProps;
+                        document.getElementById('modalTitle').innerText = info.event.title;
+                        document.getElementById('modalUnit').innerText = currentEventProps['Sektor/Unit'];
+                        document.getElementById('modalTempat').innerText = currentEventProps['Tempat'];
+                        document.getElementById('modalTarikh').innerText = formatCombinedDate(currentEventProps['Tarikh Mula'], currentEventProps['Tarikh Akhir']);
+                        document.getElementById('modalMasa').innerText = currentEventProps['Masa'];
+                        document.getElementById('modalAnjuran').innerText = currentEventProps['Anjuran'];
+                        const statusEl = document.getElementById('modalStatus');
+                        statusEl.innerText = currentEventProps['Status'];
+                        statusEl.className = currentEventProps['Status'] === 'DILAKSANAKAN' ? 'font-bold text-green-600' : 'font-bold text-rose-600';
+                        const kategoriEl = document.getElementById('modalKategori');
+                        kategoriEl.innerText = currentEventProps['Kategori'];
+                        const kategoriColor = getColorForCategory(currentEventProps['Kategori']);
+                        kategoriEl.style.backgroundColor = kategoriColor.bg;
+                        kategoriEl.style.color = 'white';
+                        document.getElementById('modalCatatan').innerText = currentEventProps['Catatan'] || 'Tiada';
+                        showModal('eventModal');
+                    }
+                });
+                calendar.render();
+                updateScoreboard(allEventsData);
+
+            } catch (error) {
+                console.error("Gagal memuatkan data dari Google Sheet:", error);
+                calendarEl.innerHTML = `<p class="text-center text-red-500 pt-10">Tidak dapat memuatkan data takwim. Sila semak pautan Google Sheet atau sambungan internet anda. Pastikan ia dikongsi secara awam.</p>`;
+            } finally {
+                filterControls.forEach(btn => btn.disabled = false);
+            }
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const form = document.getElementById('eventForm');
+            const submitBtn = document.getElementById('formSubmitBtn');
+            const originalBtnText = submitBtn.innerText;
+            const action = form.dataset.action;
+            
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Menyimpan...';
+
+            const formData = new FormData(form);
+            formData.append('action', action);
+
+            if (action === 'add') {
+                 const uniqueId = `evt_${new Date().getTime()}_${Math.random().toString(36).substr(2, 9)}`;
+                 formData.set('ID', uniqueId);
+                 // The 'Timestamp' header does not exist in the new CSV, so we don't add it.
+            }
+
+            try {
+                const response = await fetch(SCRIPT_URL, { method: 'POST', body: formData });
+                if (!response.ok) {
+                    throw new Error(`Ralat Rangkaian: ${response.statusText}`);
+                }
+                const result = await response.json();
+                if (result.result === "success") {
+                    alert(`Aktiviti berjaya ${action === 'add' ? 'disimpan' : 'dikemas kini'}!`);
+                    loadAndRenderCalendar();
+                    closeModal('formModal');
+                } else { throw new Error(result.message || 'Ralat tidak diketahui dari skrip.'); }
+            } catch (error) {
+                console.error('Error:', error);
+                let userMessage = 'Gagal menyimpan data: ' + error.message;
+                if (error.message && (error.message.includes('getRange') || error.message.includes('getSheetByName'))) {
+                    userMessage += '\n\nPETUA: Ralat ini selalunya berlaku jika nama tab di Google Sheet anda bukan "Sheet1". Sila semak nama tab anda dan pastikan ia sepadan dengan pembolehubah `SHEET_NAME` di dalam fail `code.gs` anda.';
+                }
+                alert(userMessage);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = originalBtnText;
+            }
+        }
+
+        function openFormModal(type) {
+            const form = document.getElementById('eventForm');
+            form.reset();
+            const titleEl = document.getElementById('formModalTitle');
+            const submitBtn = document.getElementById('formSubmitBtn');
+            
+            if(type === 'add') {
+                form.dataset.action = 'add';
+                titleEl.innerText = 'Tambah Aktiviti Baharu';
+                submitBtn.innerText = 'Simpan Aktiviti';
+                form.querySelector('[name="ID"]').value = '';
+            } else { // edit
+                if (!currentEventProps) return;
+                form.dataset.action = 'update';
+                titleEl.innerText = 'Ubah Butiran Aktiviti';
+                submitBtn.innerText = 'Kemas Kini';
+                form.querySelector('[name="ID"]').value = currentEventProps['ID'];
+                form.querySelector('[name="Aktiviti"]').value = currentEventProps['Aktiviti'];
+                form.querySelector('[name="Sektor/Unit"]').value = currentEventProps['Sektor/Unit'];
+                form.querySelector('[name="Tempat"]').value = currentEventProps['Tempat'];
+                form.querySelector('[name="Tarikh Mula"]').value = currentEventProps['Tarikh Mula'];
+                form.querySelector('[name="Tarikh Akhir"]').value = currentEventProps['Tarikh Akhir'];
+                form.querySelector('[name="Masa"]').value = currentEventProps['Masa'];
+                form.querySelector('[name="Kategori"]').value = currentEventProps['Kategori'];
+                form.querySelector('[name="Anjuran"]').value = currentEventProps['Anjuran'];
+                form.querySelector('[name="Status"]').value = currentEventProps['Status'];
+                form.querySelector('[name="Catatan"]').value = currentEventProps['Catatan'];
+            }
+            closeModal('eventModal');
+            showModal('formModal');
+        }
+        
+        async function handleDeleteConfirm() {
+            if (!currentEventProps || !currentEventProps['ID']) {
+                 alert("Tidak dapat memadam: ID aktiviti tidak ditemui.");
+                 return;
+            }
+            
+            const btn = document.getElementById('confirmDeleteBtn');
+            btn.disabled = true;
+            btn.innerText = "Memadam...";
+
+            const formData = new FormData();
+            formData.append('action', 'delete');
+            formData.append('ID', currentEventProps['ID']);
+
+            try {
+                const response = await fetch(SCRIPT_URL, { method: 'POST', body: formData });
+                 if (!response.ok) {
+                    throw new Error(`Ralat Rangkaian: ${response.statusText}`);
+                }
+                const result = await response.json();
+                if (result.result === "success") {
+                    alert('Aktiviti berjaya dipadam!');
+                    loadAndRenderCalendar();
+                } else { throw new Error(result.message || 'Ralat tidak diketahui dari skrip.'); }
+            } catch (error) {
+                 console.error('Error:', error);
+                alert('Gagal memadam data: ' + error.message);
+            } finally {
+                closeModal('deleteConfirmModal');
+                btn.disabled = false;
+                btn.innerText = "Ya, saya pasti";
+            }
+        }
+
+        function showModal(modalId) { const modal = document.getElementById(modalId); const modalContent = document.getElementById(`${modalId}Content`); modal.classList.remove('opacity-0', 'pointer-events-none'); modalContent.classList.remove('scale-95'); }
+        function closeModal(modalId) { const modal = document.getElementById(modalId); const modalContent = document.getElementById(`${modalId}Content`); modal.classList.add('opacity-0', 'pointer-events-none'); modalContent.classList.add('scale-95'); }
+
+        function printDashboard() {
+            const element = document.getElementById('printableArea'); const printBtn = document.getElementById('printPdfBtn'); const printIcon = document.getElementById('printIcon'); const printSpinner = document.getElementById('printSpinner'); const calendarEl = document.getElementById('calendar'); const tableContainer = document.getElementById('custom-table-container'); const fcViewHarness = calendarEl.querySelector('.fc-view-harness');
+            const wasInCalendarView = !tableContainer.classList.contains('hidden');
+            printBtn.disabled = true; printIcon.classList.add('hidden'); printSpinner.classList.remove('hidden');
+            document.body.classList.add('printing');
+            generateDetailedTable(currentlyDisplayedData);
+            if (fcViewHarness) fcViewHarness.style.display = 'none';
+            tableContainer.style.display = 'block';
+            setTimeout(() => {
+                const opt = { margin: 0.5, filename: 'Takwim_Sektor_Pembelajaran_PPD_Kinabatangan.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true, letterRendering: true }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }, pagebreak: { mode: 'css', avoid: 'tr' } };
+                html2pdf().from(element).set(opt).save().finally(() => {
+                    document.body.classList.remove('printing'); printBtn.disabled = false; printIcon.classList.remove('hidden'); printSpinner.classList.add('hidden');
+                    if (wasInCalendarView) { if (fcViewHarness) fcViewHarness.style.display = 'block'; tableContainer.style.display = 'none'; } else { tableContainer.style.display = 'block'; }
+                });
+            }, 200);
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('addEventBtn').addEventListener('click', () => openFormModal('add'));
+            document.getElementById('editEventBtn').addEventListener('click', () => openFormModal('edit'));
+            document.getElementById('printPdfBtn').addEventListener('click', printDashboard);
+            document.getElementById('filterBtn').addEventListener('click', applyFilters);
+            document.getElementById('resetBtn').addEventListener('click', resetFilters);
+            document.getElementById('eventForm').addEventListener('submit', handleFormSubmit);
+            document.getElementById('deleteEventBtn').addEventListener('click', () => { closeModal('eventModal'); showModal('deleteConfirmModal'); });
+            document.getElementById('confirmDeleteBtn').addEventListener('click', handleDeleteConfirm);
+            loadAndRenderCalendar();
+        });
+    </script>
+</body>
+</html>
+
